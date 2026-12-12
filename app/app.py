@@ -99,7 +99,7 @@ def overview(w):
                 with st.container(border=True):
                     st.metric(label, sum(bool(set(flags)&set(w.flags(e))) for e in w.episodes))
                     st.button("View "+label.lower(), key="overview_"+label,
-                              on_click=queue_navigation,args=(flags[0],))
+                              on_click=queue_navigation,args=("EHR linkage (all)" if len(flags)>1 else flags[0],))
     st.caption("Tasks can overlap. An episode may need linkage, abstraction and follow-up at the same time.")
     st.button("Create stroke episode", type="primary", on_click=go,args=("New entry",))
     st.subheader("Recent episodes")
@@ -116,13 +116,14 @@ def work_queue(w):
     st.caption("Open a case directly from its pending work.")
     if "queue_filter_next" in st.session_state:
         st.session_state["queue_filter"] = st.session_state.pop("queue_filter_next")
-    flag=st.selectbox("Task",["All open tasks"]+FLAGS,key="queue_filter")
-    ids=[e for e in w.episodes if (bool(w.flags(e)) if flag=="All open tasks" else flag in w.flags(e))]
+    flag=st.selectbox("Task",["All open tasks","EHR linkage (all)"]+FLAGS,key="queue_filter")
+    ids=[e for e in w.episodes if (bool(w.flags(e)) if flag=="All open tasks" else
+         bool({"Needs EHR linkage","Ambiguous linkage"} & set(w.flags(e))) if flag=="EHR linkage (all)" else flag in w.flags(e))]
     ids.sort(key=lambda e:w.episodes[e]["admit_date"])
     st.write(f"**{len(ids)} episodes**")
     display_table(lookup_rows(w,ids),height=440)
     section = {"Follow-up due":"Follow-up","Source review":"Source review","Needs EHR linkage":"Source review",
-               "Ambiguous linkage":"Source review"}.get(flag,"Admission")
+               "Ambiguous linkage":"Source review","EHR linkage (all)":"Source review"}.get(flag,"Admission")
     choose_and_open(w,ids,"queue_open",section)
 
 def widget(field, value, prefix, *, stroke=None):
