@@ -96,6 +96,7 @@ def test_longitudinal_seed_and_followup_observation_windows():
     w=make_workspace()
     assert len(w.episodes)==200 and len(w.patients)==180
     assert len(w.links)==195 and len(w.ehr)==201
+    assert sum("Incomplete abstraction" in w.flags(e) for e in w.episodes)==8
     assert len(set(w.links.values()))==len(w.links)
     for e,ep in w.episodes.items():
         w._validate_episode(e,ep)
