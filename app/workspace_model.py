@@ -431,5 +431,10 @@ def make_workspace(n=200, seed=20260913):
         extra_id = "SYN-ENC-99999"
         extra["ENCOUNTERID"] = extra_id
         w.ehr[extra_id] = extra
+    # Seed a small set of unfinished abstractions for the operational worklist.
+    # Clear only registry observations, never imported EHR values.
+    for index, eid in enumerate(eligible[5:13]):
+        fields = ("nihss_admit", "hemorrhagic_conversion", "mrs_discharge")
+        w.update(eid, {fields[index % len(fields)]: None})
     w.history.clear()
     return w
