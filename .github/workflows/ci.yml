@@ -35,12 +35,40 @@ jobs:
         run: python synthetic_data/generate_demo_data.py --n 50 --seed 123
 
       - name: Compile application
-        run: python -m py_compile app/app.py synthetic_data/generate_demo_data.py
+        run: python -m compileall -q app synthetic_data
 
       - name: Smoke-test Streamlit app
         run: |
-          streamlit run app/app.py --server.headless true --server.port 8501 > /tmp/streamlit.log 2>&1 &
+          streamlit run app/app.py --server.headless true --server.address 127.0.0.1 --server.port 8501 > /tmp/streamlit.log 2>&1 &
           APP_PID=$!
           sleep 8
           curl --fail http://127.0.0.1:8501/_stcore/health
           kill $APP_PID
+
+  browser:
+    name: Chromium demo workflow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: pip install "playwright>=1.56,<2"
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser navigation and screenshots
+        run: |
+          streamlit run app/app.py --server.headless true --server.address 127.0.0.1 --server.port 8501 > /tmp/streamlit.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8501/_stcore/health; then break; fi
+            sleep 1
+          done
+          python scripts/browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-demo-screenshots
+          path: browser_artifacts/
+          if-no-files-found: warn

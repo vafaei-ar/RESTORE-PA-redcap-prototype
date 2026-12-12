@@ -1,6 +1,10 @@
 [theme]
 base = "light"
 font = "sans serif"
+primaryColor = "#176b87"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"

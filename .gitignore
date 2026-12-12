@@ -223,3 +223,6 @@ synthetic_data/outputs/
 *.feather
 *.sqlite
 *.db
+
+# Browser smoke outputs
+browser_artifacts/
