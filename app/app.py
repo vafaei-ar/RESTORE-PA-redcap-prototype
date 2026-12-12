@@ -90,8 +90,8 @@ def overview(w):
     st.caption(f"Stroke Program workspace · Demo as of {w.as_of:%B %d, %Y}")
     a,b,c = st.columns(3)
     a.metric("Stroke episodes",len(w.episodes))
-    b.metric("Synthetic patients",len(w.patients))
-    c.metric("Episodes with open tasks",sum(bool(w.flags(e)) for e in w.episodes))
+    b.metric("Patients",len(w.patients))
+    c.metric("Open episodes",sum(bool(w.flags(e)) for e in w.episodes))
     st.subheader("Work requiring attention")
     groups = [("Incomplete abstraction", ["Incomplete abstraction"]),
               ("EHR linkage", ["Needs EHR linkage","Ambiguous linkage"]),
