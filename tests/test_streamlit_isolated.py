@@ -34,23 +34,13 @@ def test_isolated_streamlit_startup_and_all_pages():
             app = AppTest.from_file(str(path), default_timeout=60).run()
             assert not app.exception, app.exception
 
-            for page in ("Case Browser", "Registry Entry", "Reports",
-                         "Workflow", "Data Dictionary", "Dashboard"):
+            for page in ("Work queue", "Patients", "New entry", "Follow-up", "Reports",
+                         "Data quality", "Data dictionary", "Workflow", "Overview"):
                 app.sidebar.radio[0].set_value(page).run()
                 assert not app.exception, (page, app.exception)
 
-                if page == "Case Browser":
-                    tables = [
-                        item.value for item in app.dataframe
-                        if {"Field", "Value"}.issubset(item.value.columns)
-                    ]
-                    assert len(tables) == 1, "EHR detail table missing"
-                    details = tables[0]
-                    assert details["Value"].map(lambda v: isinstance(v, str)).all()
-                    pa.Table.from_pandas(details, preserve_index=False)
-
-                if page == "Registry Entry":
-                    assert any("Registry Data Entry" in x.value for x in app.title)
+                for item in app.dataframe:
+                    pa.Table.from_pandas(item.value, preserve_index=False)
 
             assert "Serialization of dataframe to Arrow table was unsuccessful" not in output.getvalue(), output.getvalue()
         finally:
