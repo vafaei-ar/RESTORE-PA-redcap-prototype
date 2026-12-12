@@ -54,7 +54,8 @@ def display_table(rows, columns=None, *, height=None):
     frame = pd.DataFrame(rows, columns=columns)
     # Presentation only: preserve numeric types in the underlying model, not mixed Arrow columns.
     for col in frame.columns:
-        frame[col] = frame[col].map(show).astype("string")
+        if not pd.api.types.is_numeric_dtype(frame[col]) or pd.api.types.is_bool_dtype(frame[col]):
+            frame[col] = frame[col].map(show).astype("string")
     if frame.empty:
         st.caption("No records match.")
     else:
@@ -79,7 +80,10 @@ def choose_and_open(w, ids, key, section="Admission"):
         return
     eid = st.selectbox("Select episode to open", ids, key=key,
                        format_func=lambda x: f"{x} | {w.episodes[x]['patient_id']} | {show(w.episodes[x]['admit_date'])}")
-    st.button("Open episode", key=key+"_open", type="primary", on_click=go, args=("Patients", eid, section))
+    st.button("Open episode", key=key+"_open", type="primary", on_click=open_selected, args=(key, section))
+
+def open_selected(key, section):
+    go("Patients", st.session_state[key], section)
 
 def overview(w):
     st.title("Registry overview")
@@ -269,8 +273,10 @@ def followup_editor(w,eid):
     st.subheader("Follow-up assessments")
     state,target,score=w.followup_state(eid)
     a,b,c=st.columns(3)
-    a.metric("Follow-up status",state)
-    b.metric("90-day target",show(target))
+    a.caption("Follow-up status")
+    a.markdown(f"**{state}**")
+    b.caption("90-day target")
+    b.markdown(f"**{show(target)}**")
     c.metric("90-day mRS",show(score))
     st.caption(f"Demo assessment window: discharge + 90 days ± {WINDOW} days. Not an approved GWTG definition.")
     display_table([{"Assessment date":r["date"],"Contact outcome":r["status"],"mRS":r["mrs"],
@@ -324,7 +330,8 @@ def patients(w):
         st.markdown(f"### {p['patient_id']} · {eid}")
         st.caption(f"Registry {ep['fin']} | Synthetic MRN {p['mrn']} | EHR: {w.links.get(eid,'Not linked')}")
         a,b,c=st.columns(3)
-        a.metric("Stroke type",show(ep["stroke_type"]))
+        a.caption("Stroke type")
+        a.markdown(f"**{show(ep['stroke_type'])}**")
         b.metric("Admission NIHSS",show(ep["nihss_admit"]))
         c.metric("Discharge mRS",show(ep["mrs_discharge"]))
         st.write("**Open tasks:** "+(", ".join(w.flags(eid)) or "None"))
@@ -406,11 +413,11 @@ def reports(w):
                            "Median minutes":round(float(pd.Series(vals).median()),1) if vals else None})
         display_table(timing)
     elif tab=="Equity":
-        dim=st.selectbox("Group by",["sex","race","ethnicity","rurality","age group"])
+        dim=st.selectbox("Group by",["sex","race","ethnicity","rurality","age group at first episode"])
         def group(r):
             if dim=="rurality":
                 return "Unknown" if r["ruca"] is None else "Rural (demo RUCA ≥4)" if r["ruca"]>=4 else "Urban (demo)"
-            if dim=="age group":
+            if dim=="age group at first episode":
                 return "Unknown" if r["age"] is None else "18–64" if r["age"]<65 else "65+"
             return show(r[dim])
         result=[]
@@ -441,15 +448,30 @@ def quality(w):
                      "Not applicable":len(w.episodes)-len(eligible)})
     display_table(rows,height=460)
 
+def allowed_values(field):
+    if field.kind == "int":
+        return f"{field.minimum}–{field.maximum}"
+    if field.kind == "bool":
+        return "Yes / No / Not recorded"
+    if field.kind == "etiology":
+        return "Depends on stroke type"
+    if field.choices:
+        return " | ".join(field.choices)
+    if field.kind in ("date","datetime"):
+        return "Date/time, not after demo as-of date"
+    return ""
+
 def dictionary():
     st.title("Prototype data dictionary")
     st.caption("Generated from the same catalog used by the forms and validators. Proposed subset, not a REDCap import dictionary.")
     rows=[{"Section":f.phase,"Field":f.label,"Variable":f.key,"Source mapping":f.source,
-           "Type":f.kind,"Required for section":f.required,"Condition":f.when or "Always","Editable":"Yes"} for f in PATIENT_FIELDS+FIELDS]
+           "Type":f.kind,"Allowed values":allowed_values(f),"Required for section":f.required,
+           "Condition":f.when or "Always","Editable":"At patient creation" if f.phase=="Patient" else "Yes"} for f in PATIENT_FIELDS+FIELDS]
     rows += [{"Section":"EHR import","Field":v,"Variable":k,"Source mapping":"Synthetic PCORnet observation","Type":"Source value",
-              "Required for section":False,"Condition":"Linked encounter","Editable":"No"} for k,v in EHR_FIELDS.items()]
+              "Allowed values":"Source value","Required for section":False,"Condition":"Linked encounter","Editable":"No"} for k,v in EHR_FIELDS.items()]
     rows += [{"Section":"Follow-up","Field":v,"Variable":k,"Source mapping":"GWTG follow-up concept (proposed)","Type":"Assessment field",
-              "Required for section":k in ("date","status"),"Condition":"Follow-up assessment","Editable":"New assessment"} for k,v in FOLLOWUP_FIELDS.items()]
+              "Allowed values":(" | ".join(FOLLOWUP_STATUSES) if k=="status" else "0–5 completed; 6 death confirmed" if k=="mrs" else "Yes / No / Not recorded" if k=="recurrent_stroke" else "Dated contact"),
+              "Required for section":k in ("date","status","mrs"),"Condition":"Completed or death confirmed for mRS" if k=="mrs" else "Follow-up assessment","Editable":"New assessment"} for k,v in FOLLOWUP_FIELDS.items()]
     section=st.selectbox("Section",["All"]+sorted({r["Section"] for r in rows}))
     shown=[r for r in rows if section=="All" or r["Section"]==section]
     display_table(shown,height=560)
