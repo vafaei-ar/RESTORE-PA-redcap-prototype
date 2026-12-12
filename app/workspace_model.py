@@ -7,8 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
-import math
-
 import pandas as pd
 
 try:
@@ -31,7 +29,7 @@ def clean(value):
     if missing(value):
         return None
     if isinstance(value, pd.Timestamp):
-        return value.to_pydatetime()
+        return value.to_pydatetime(warn=False)
     if hasattr(value, "item"):
         return value.item()
     return value
@@ -50,6 +48,8 @@ def as_date(value):
 def as_datetime(value):
     if value is None:
         return None
+    if isinstance(value, pd.Timestamp):
+        return value.floor("min").to_pydatetime()
     return value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
 
 
