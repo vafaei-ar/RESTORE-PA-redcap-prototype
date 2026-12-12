@@ -1,18 +1,17 @@
 # RESTORE-PA current project status
 
-**Stage:** Functional synthetic discussion prototype. Not production-ready.
+**Stage:** v0.5 synthetic operational workflow candidate. Not production-ready.
 
-**Reviewed:** 2026-12-11, main at `67e088af90993f7d7a33ca19a36a67a16a0c7f3a`. [Full readiness review](progress/LATEST.md).
+The [December 11 readiness review](progress/2026-12-11_project_report.md) identified the priorities addressed by the candidate.
 
-| Milestone | State |
+| Milestone | State in candidate |
 |---|---|
-| Synthetic data and initial views | Implemented |
-| Registry creation and update | Implemented, incomplete workflow |
-| Source linkage and reconciliation | Partial, simulated |
-| Reports and follow-up | Partial, denominator corrections needed |
-| End-to-end user interaction validation | Not verified |
-| Production REDCap dictionary and integration | Not started; requires collaborator decisions |
+| Separate source records and registry identity | Implemented |
+| Progressive registry abstraction | Implemented |
+| Explicit source linkage and reconciliation | Implemented, simulated |
+| Dated follow-up and report denominators | Implemented, provisional definitions |
+| Synthetic-only runtime and loopback launch | Implemented |
+| AppTest and Chromium validation | Tests added; check PR CI for execution evidence |
+| REDCap integration and approval | Not started |
 
-**Next release priorities:** Fix incomplete-record crash and missingness, enforce the synthetic-only boundary, separate episode identity and source linkage, centralize field definitions, redesign around a registry coordinator work queue and longitudinal episode entry, and verify browser interactions. Latest remote CI passed on Python 3.12 and 3.13, with 26 tests reported in the inspected Python 3.13 log. No new local execution or visual review was possible in this audit.
-
-Do not introduce real patient data or production credentials.
+The live dictionary uses app/field_catalog.py. Existing mappings and the earlier generator/store remain historical references. No external patient data are read and no edits persist outside the browser session. The follow-up window, field requirements, demographic definitions and reporting eligibility are demo assumptions. Clinical validation and final collaborator field selection remain open.
