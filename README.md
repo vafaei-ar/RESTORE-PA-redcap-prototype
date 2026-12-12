@@ -132,4 +132,8 @@ The tests check identifier safety, treatment logic, date ordering, repeat-patien
 
 ## Current status
 
+<!-- project-status:start -->
+See the [current project status](docs/PROJECT_STATUS.md) and [prototype readiness review](docs/progress/LATEST.md) for the verified findings and next development priorities.
+<!-- project-status:end -->
+
 This is an early collaborator-facing prototype, not a production REDCap implementation. The next design step is to use feedback from the Stroke Program and REDCap team to choose the production field subset and produce the formal source-to-REDCap mapping/data dictionary.
