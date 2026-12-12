@@ -125,7 +125,9 @@ class Workspace:
 
     def _validate_episode(self, episode_id, ep):
         admit, discharge = ep.get("admit_date"), ep.get("discharge_date")
-        if admit is not None and admit > self.as_of or discharge is not None and discharge > self.as_of:
+        if admit is None:
+            raise ValueError("Admission date is required.")
+        if admit > self.as_of or discharge is not None and discharge > self.as_of:
             raise ValueError("Clinical dates cannot be after the demo as-of date.")
         if discharge is not None and (admit is None or discharge < admit):
             raise ValueError("Discharge requires an admission date and cannot precede it.")
@@ -196,6 +198,9 @@ class Workspace:
         ep.update({k: normalize(BY_KEY[k], v) for k, v in values.items()})
         self._clear_inactive(ep)
         self._validate_episode(episode_id, ep)
+        ehr = self.source(episode_id)
+        if ehr and abs((ep["admit_date"] - ehr["admit_date"]).days) > 1:
+            raise ValueError("Unlink the EHR encounter before changing admission outside the match window.")
         self.episodes[episode_id] = ep
         for f in FIELDS:
             if previous[f.key] != ep[f.key]:
@@ -269,7 +274,8 @@ class Workspace:
             raise ValueError("Select a contact outcome.")
         if recurrent_stroke is not None and type(recurrent_stroke) is not bool:
             raise ValueError("Select a valid recurrent stroke response.")
-        death = self._death_date(episode_id)
+        patient_deaths = [self._death_date(k) for k,o in self.episodes.items() if o["patient_id"] == ep["patient_id"]]
+        death = min((d for d in patient_deaths if d is not None), default=None)
         if ep["registry_discharge_disposition"] == "Expired" or death is not None and day >= death and status != "Death confirmed":
             raise ValueError("A living-patient assessment cannot follow recorded death.")
         if status == "Completed" and (mrs is None or isinstance(mrs, bool) or int(mrs) != mrs or not 0 <= mrs <= 5):
